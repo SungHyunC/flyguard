@@ -97,7 +97,7 @@ pip install -r requirements.txt
 | **하이브리드: 미세조정 ModernBERT 코 + 버섯체 (초파리 5마리 투표)** | **0.974** | 0.974 |
 | 미세조정 ModernBERT 코 + 선형 판독 (교차 적합) | 0.976 | 0.976 |
 | ModernBERT 5-fold 앙상블 (분류 헤드 평균) | 0.976 | 0.976 |
-| 하이브리드: 미세조정 다국어 e5 코 + 버섯체 (11월 추가, 외부 데이터에서 가장 강함) | 0.975 | 0.975 |
+| 하이브리드: 미세조정 다국어 e5 코 + 버섯체 (12월 재실행, `reports/generalization.md`, 외부 70.9%) | 0.974 | – |
 | 하이브리드: 미세조정 MiniLM 코 + 버섯체 | 0.967 | 0.966 |
 | ModernBERT-base 미세조정 1개 (트랙 A) | 0.962 | 0.962 |
 | TF-IDF(단어+문자) + 로지스틱 회귀 | 0.961 | 0.960 |
@@ -145,12 +145,13 @@ pip install -r requirements.txt
 
 ## 지금까지 알게 된 것
 > **일반화 분석:** S-Labs 밖의 데이터 17개 묶음(한국어 포함), 튜닝 기법 7종, LLM 비교, 판정 근거와 초파리 회로 분석은 [docs/analysis.md](docs/analysis.md)에 정리했어요.
-> - S-Labs 순위로 밖의 순위를 예측할 수 없어요(순위 상관 ρ = 0.25).
+> - S-Labs 순위로 밖의 순위를 예측할 수 없어요(모델 18개, 순위 상관 ρ = 0.16).
 > - 밖에서는 학습하지 않은 Qwen3-4B가 가장 강했어요(76.7%).
 > - ModernBERT 계열 미세조정 모델은 "낯선 글자 = 공격"이라는 지름길을 배워 한국어 정상 문장을 94% 막아요.
-> - 밖의 성능은 튜닝 방법보다 인코더가 정해요. 다국어 e5가 영어 인코더보다 약 7%p 높았어요.
-> - 다국어 e5 하이브리드는 S-Labs test 97.5%로 ModernBERT 하이브리드와 같고, 밖에서는 72.0%로 S-Labs로 학습한 모델 중 가장 높아요.
-> - 한국어 문장 1,343개(S-Labs train 번역 + 일상 요청, `flyguard/korean_aug.py`)로 보강하면 ModernBERT도 한국어 52.7% → 79.0%, 외부 평균 67.5% → 70.8%로 올라요. S-Labs test는 96.6%로 그대로예요.
+> - 밖의 성능은 튜닝 방법보다 인코더가 정해요. 다국어 e5가 영어 인코더보다 약 6%p 높았어요(시드 3개). 튜닝 방법끼리는 시드 흔들림 안이었어요.
+> - 다국어 e5 하이브리드는 S-Labs test 97.4%로 ModernBERT 하이브리드(97.5%)와 같고, 밖에서는 70.9%로 ModernBERT 하이브리드(66.3%)보다 높아요.
+> - 한국어 문장 1,343개(S-Labs train 번역 + 일상 요청, `flyguard/korean_aug.py`)로 보강하면 ModernBERT도 한국어 52.7% → 76.9%, 외부 평균 67.9% → 71.5%로 올라요. S-Labs test는 떨어지지 않아요(96.4% → 97.2%, 시드 1개).
+> - 12월에 전체를 처음부터 다시 돌렸고 대부분 1~2%p 안에서 재현됐어요(분석 보고서 3-8절). 새 결과: e5 시드 확인 [reports/seed_check.md](reports/seed_check.md)(외부 73.0 ± 2.3%), 출처 홀드아웃 [reports/source_holdout.md](reports/source_holdout.md), 1,024토큰 긴 문서 학습 [reports/long_docs_long1024.md](reports/long_docs_long1024.md), Kanana Safeguard 판정자 [reports/kanana_guard.md](reports/kanana_guard.md).
 
 - **좋은 코를 주면 초파리 판정이 최적 판독과 거의 같아져요.**
   - 고정 MiniLM 코에서는 버섯체가 선형 판독보다 2.5%p 낮았어요(0.916 vs 0.941).
