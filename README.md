@@ -11,7 +11,7 @@ pip install -r requirements.txt
 ```
 
 이 저장소에는 코드와 결과 리포트, 웹 데모 파일, NeuroMechFly 영상만 들어 있어요.
-- 데이터와 학습된 모델(`data/`, `artifacts/`, 약 2GB)은 용량 때문에 올리지 않았어요. 아래 1~4단계로 다시 만들면 돼요.
+- 데이터와 학습된 모델(`data/`, `artifacts/`, 약 2GB)은 용량 때문에 올리지 않았어요. 아래 1~6단계로 다시 만들면 돼요.
 - RTX 4070 Ti SUPER급 GPU에서 전체 약 20분 걸려요. CPU로도 돌아가지만 미세조정은 훨씬 오래 걸려요.
 - `reports/`의 결과표는 원래 모델로 만든 것이라, 다시 학습하면 숫자가 조금 달라질 수 있어요.
 
@@ -29,22 +29,28 @@ pip install -r requirements.txt
    ```bash
    python -m flyguard.train_encoder
    ```
-   하이브리드(미세조정 인코더를 "코"로 쓰고 버섯체가 최종 판정)는 교차 적합으로 학습해요.
+4. 웹 데모가 쓸 초파리(고정 MiniLM 코)와 배선을 만들어요(`artifacts/demo`).
    ```bash
+   python -m flyguard.build
+   ```
+   - 하이브리드가 이 단계에서 만든 배선(`artifacts/demo/wiring.npz`)과 설정(`meta.json`)을 써요. 그래서 하이브리드보다 먼저 실행해야 해요.
+5. 하이브리드(미세조정 인코더를 "코"로 쓰고 버섯체가 최종 판정)를 교차 적합으로 학습해요.
+   ```bash
+   python -m flyguard.hybrid train
    python -m flyguard.hybrid train --model sentence-transformers/all-MiniLM-L6-v2
    ```
-   MiniLM 코는 5-fold로 약 2분 걸려요. 모델을 지정하지 않으면 ModernBERT 코로 학습하고, 약 8분 걸려요.
+   모델을 지정하지 않으면 ModernBERT 코로 학습하고, 약 8분 걸려요. MiniLM 코는 5-fold로 약 2분 걸려요.
    - 리더보드 제출 파일은 아래처럼 만들어요. 입력 CSV에 `text` 열이 있어야 하고, 출력에 `pred_label`, `p_injection`이 붙어요.
      ```bash
      python -m flyguard.hybrid predict input.csv output.csv
      ```
    - `--readout`으로 판독 방식을 고를 수 있어요. `fly`가 기본이고 `linear`, `head`도 있어요.
    - `--name`으로 사용할 코를 고를 수 있어요. 지정하지 않으면 validation이 가장 좋은 코를 써요.
-4. 웹 데모가 쓸 모델과 데이터를 만들어요(`artifacts/demo`).
+6. 웹 데모 데이터를 한 번 더 만들어요. 이번에는 배치 모드에 하이브리드 초파리 투표 결과가 들어가요(서버의 실시간 하이브리드 코는 5단계만 하면 나타나요).
    ```bash
    python -m flyguard.build
    ```
-5. 결과표를 만들어요(`reports/results.md`). 평소에는 validation만 봐요.
+7. 결과표를 만들어요(`reports/results.md`). 평소에는 validation만 봐요.
    ```bash
    python -m flyguard.evaluate
    ```
@@ -52,7 +58,7 @@ pip install -r requirements.txt
    ```bash
    python -m flyguard.evaluate --final
    ```
-6. 웹 데모를 켜고 http://127.0.0.1:8000 을 열어요.
+8. 웹 데모를 켜고 http://127.0.0.1:8000 을 열어요.
    ```bash
    uvicorn server.app:app --host 127.0.0.1 --port 8000
    ```
