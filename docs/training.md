@@ -175,10 +175,12 @@ flowchart LR
 python -m flyguard.data
 python -m flyguard.connectome
 python -m flyguard.train_encoder
+python -m flyguard.build
 python -m flyguard.hybrid train
 python -m flyguard.build
 python -m flyguard.evaluate --final
 ```
+`build`를 하이브리드보다 먼저 한 번 실행해요. 하이브리드가 데모의 배선과 설정을 쓰기 때문이에요. 하이브리드를 학습한 뒤 한 번 더 실행하면 웹 데모 배치 모드에 하이브리드 투표 결과가 들어가요.
 
 각 명령이 하는 일
 - `python -m flyguard.data`: 데이터를 받고 정리해요.

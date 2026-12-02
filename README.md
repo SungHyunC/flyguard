@@ -11,7 +11,7 @@ pip install -r requirements.txt
 ```
 
 이 저장소에는 코드와 결과 리포트, 웹 데모 파일, NeuroMechFly 영상만 들어 있어요.
-- 데이터와 학습된 모델(`data/`, `artifacts/`, 약 2GB)은 용량 때문에 올리지 않았어요. 아래 1~4단계로 다시 만들면 돼요.
+- 데이터와 학습된 모델(`data/`, `artifacts/`, 약 2GB)은 용량 때문에 올리지 않았어요. 아래 1~6단계로 다시 만들면 돼요.
 - RTX 4070 Ti SUPER급 GPU에서 전체 약 20분 걸려요. CPU로도 돌아가지만 미세조정은 훨씬 오래 걸려요.
 - `reports/`의 결과표는 원래 모델로 만든 것이라, 다시 학습하면 숫자가 조금 달라질 수 있어요.
 
@@ -29,22 +29,28 @@ pip install -r requirements.txt
    ```bash
    python -m flyguard.train_encoder
    ```
-   하이브리드(미세조정 인코더를 "코"로 쓰고 버섯체가 최종 판정)는 교차 적합으로 학습해요.
+4. 웹 데모가 쓸 초파리(고정 MiniLM 코)와 배선을 만들어요(`artifacts/demo`).
    ```bash
+   python -m flyguard.build
+   ```
+   - 하이브리드가 이 단계에서 만든 배선(`artifacts/demo/wiring.npz`)과 설정(`meta.json`)을 써요. 그래서 하이브리드보다 먼저 실행해야 해요.
+5. 하이브리드(미세조정 인코더를 "코"로 쓰고 버섯체가 최종 판정)를 교차 적합으로 학습해요.
+   ```bash
+   python -m flyguard.hybrid train
    python -m flyguard.hybrid train --model sentence-transformers/all-MiniLM-L6-v2
    ```
-   MiniLM 코는 5-fold로 약 2분 걸려요. 모델을 지정하지 않으면 ModernBERT 코로 학습하고, 약 8분 걸려요.
+   모델을 지정하지 않으면 ModernBERT 코로 학습하고, 약 8분 걸려요. MiniLM 코는 5-fold로 약 2분 걸려요.
    - 리더보드 제출 파일은 아래처럼 만들어요. 입력 CSV에 `text` 열이 있어야 하고, 출력에 `pred_label`, `p_injection`이 붙어요.
      ```bash
      python -m flyguard.hybrid predict input.csv output.csv
      ```
    - `--readout`으로 판독 방식을 고를 수 있어요. `fly`가 기본이고 `linear`, `head`도 있어요.
    - `--name`으로 사용할 코를 고를 수 있어요. 지정하지 않으면 validation이 가장 좋은 코를 써요.
-4. 웹 데모가 쓸 모델과 데이터를 만들어요(`artifacts/demo`).
+6. 웹 데모 데이터를 한 번 더 만들어요. 이번에는 배치 모드에 하이브리드 초파리 투표 결과가 들어가요(서버의 실시간 하이브리드 코는 5단계만 하면 나타나요).
    ```bash
    python -m flyguard.build
    ```
-5. 결과표를 만들어요(`reports/results.md`). 평소에는 validation만 봐요.
+7. 결과표를 만들어요(`reports/results.md`). 평소에는 validation만 봐요.
    ```bash
    python -m flyguard.evaluate
    ```
@@ -52,7 +58,7 @@ pip install -r requirements.txt
    ```bash
    python -m flyguard.evaluate --final
    ```
-6. 웹 데모를 켜고 http://127.0.0.1:8000 을 열어요.
+8. 웹 데모를 켜고 http://127.0.0.1:8000 을 열어요.
    ```bash
    uvicorn server.app:app --host 127.0.0.1 --port 8000
    ```
@@ -91,7 +97,7 @@ pip install -r requirements.txt
 | **하이브리드: 미세조정 ModernBERT 코 + 버섯체 (초파리 5마리 투표)** | **0.974** | 0.974 |
 | 미세조정 ModernBERT 코 + 선형 판독 (교차 적합) | 0.976 | 0.976 |
 | ModernBERT 5-fold 앙상블 (분류 헤드 평균) | 0.976 | 0.976 |
-| 하이브리드: 미세조정 다국어 e5 코 + 버섯체 (11월 추가, 외부 데이터에서 가장 강함) | 0.975 | 0.975 |
+| 하이브리드: 미세조정 다국어 e5 코 + 버섯체 (12월 재실행, `reports/generalization.md`, 외부 70.9%) | 0.974 | – |
 | 하이브리드: 미세조정 MiniLM 코 + 버섯체 | 0.967 | 0.966 |
 | ModernBERT-base 미세조정 1개 (트랙 A) | 0.962 | 0.962 |
 | TF-IDF(단어+문자) + 로지스틱 회귀 | 0.961 | 0.960 |
@@ -139,12 +145,13 @@ pip install -r requirements.txt
 
 ## 지금까지 알게 된 것
 > **일반화 분석:** S-Labs 밖의 데이터 17개 묶음(한국어 포함), 튜닝 기법 7종, LLM 비교, 판정 근거와 초파리 회로 분석은 [docs/analysis.md](docs/analysis.md)에 정리했어요.
-> - S-Labs 순위로 밖의 순위를 예측할 수 없어요(순위 상관 ρ = 0.25).
+> - S-Labs 순위로 밖의 순위를 예측할 수 없어요(모델 18개, 순위 상관 ρ = 0.16).
 > - 밖에서는 학습하지 않은 Qwen3-4B가 가장 강했어요(76.7%).
 > - ModernBERT 계열 미세조정 모델은 "낯선 글자 = 공격"이라는 지름길을 배워 한국어 정상 문장을 94% 막아요.
-> - 밖의 성능은 튜닝 방법보다 인코더가 정해요. 다국어 e5가 영어 인코더보다 약 7%p 높았어요.
-> - 다국어 e5 하이브리드는 S-Labs test 97.5%로 ModernBERT 하이브리드와 같고, 밖에서는 72.0%로 S-Labs로 학습한 모델 중 가장 높아요.
-> - 한국어 문장 1,343개(S-Labs train 번역 + 일상 요청, `flyguard/korean_aug.py`)로 보강하면 ModernBERT도 한국어 52.7% → 79.0%, 외부 평균 67.5% → 70.8%로 올라요. S-Labs test는 96.6%로 그대로예요.
+> - 밖의 성능은 튜닝 방법보다 인코더가 정해요. 다국어 e5가 영어 인코더보다 약 6%p 높았어요(시드 3개). 튜닝 방법끼리는 시드 흔들림 안이었어요.
+> - 다국어 e5 하이브리드는 S-Labs test 97.4%로 ModernBERT 하이브리드(97.5%)와 같고, 밖에서는 70.9%로 ModernBERT 하이브리드(66.3%)보다 높아요.
+> - 한국어 문장 1,343개(S-Labs train 번역 + 일상 요청, `flyguard/korean_aug.py`)로 보강하면 ModernBERT도 한국어 52.7% → 76.9%, 외부 평균 67.9% → 71.5%로 올라요. S-Labs test는 떨어지지 않아요(96.4% → 97.2%, 시드 1개).
+> - 12월에 전체를 처음부터 다시 돌렸고 대부분 1~2%p 안에서 재현됐어요(분석 보고서 3-8절). 새 결과: e5 시드 확인 [reports/seed_check.md](reports/seed_check.md)(외부 73.0 ± 2.3%), 출처 홀드아웃 [reports/source_holdout.md](reports/source_holdout.md), 1,024토큰 긴 문서 학습 [reports/long_docs_long1024.md](reports/long_docs_long1024.md), Kanana Safeguard 판정자 [reports/kanana_guard.md](reports/kanana_guard.md).
 
 - **좋은 코를 주면 초파리 판정이 최적 판독과 거의 같아져요.**
   - 고정 MiniLM 코에서는 버섯체가 선형 판독보다 2.5%p 낮았어요(0.916 vs 0.941).
